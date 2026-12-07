@@ -113,3 +113,20 @@ def test_two_archived_pages_do_not_collide(tmp_path):
     assert first != second
     assert first.read_text(encoding="utf-8") == "một"
     assert second.read_text(encoding="utf-8") == "hai"
+
+
+def test_row_shows_sheet_value_next_to_the_actual_id_and_its_source(tmp_path):
+    tpl = tmp_path / "t.html"
+    tpl.write_text("{{TABLES}}", encoding="utf-8")
+    rows = [
+        _row("ca-app-pub-1/1", True, actual="ca-app-pub-1/1", actual_src="log"),
+        _row("ca-app-pub-1/2", True, actual="ca-app-pub-1/2", actual_src="apk"),
+        _row("ca-app-pub-1/3", False, actual="ca-app-pub-9/9", actual_src="log"),
+        _row("ca-app-pub-1/4", False),
+    ]
+    out = render(_snapshot(rows), app_label="A", template_path=tpl)
+    assert "Thực tế trong app" in out
+    assert "app in ra log lúc chạy" in out
+    assert "Khớp (APK)" in out and "chỉ thấy trong APK" in out
+    assert "ca-app-pub-9/9" in out
+    assert "không thấy trong log / APK" in out

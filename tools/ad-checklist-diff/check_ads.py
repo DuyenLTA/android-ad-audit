@@ -199,8 +199,15 @@ def diff(
     sections: dict[str, list[dict]] = {}
     for row in checklist:
         alts = [*row.get("alt_values", []), *KNOWN_ALIASES.get(row["value"], [])]
-        found = row["value"] in trusted_values or any(alt in trusted_values for alt in alts)
-        sections.setdefault(row["section"], []).append({**row, "found": found, "note": None})
+        # ID / gia tri that ma app in ra cho dong nay: uu tien ID ad unit o alt_values (dong placement
+        # giu ten vi tri o `value`), roi toi chinh `value`, cuoi cung gia tri log ghi theo label (lech).
+        seen = [v for v in (*alts, row["value"]) if v in trusted_values]
+        found = bool(seen)
+        actual = (sorted(seen, key=lambda v: not ID_RE.fullmatch(v))[0] if seen
+                  else logged_value(row["label"], label_value_pairs))
+        sections.setdefault(row["section"], []).append(
+            {**row, "found": found, "note": None, "actual": actual, "actual_src": "log" if actual else None}
+        )
 
     # Second pass: notes for mismatched rows, now that each section's full
     # sibling set is known.

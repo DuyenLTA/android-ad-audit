@@ -231,3 +231,12 @@ def test_a_row_matching_a_sample_id_still_counts_as_found(monkeypatch):
     apk_verifier._apply_ad_id_rows([row], "x.apk")
     assert row["found"] is True
     assert row["note"] == apk_verifier.AD_ID_IN_APK_NOTE
+
+
+def test_ad_id_found_only_in_apk_is_recorded_as_the_actual_id_from_apk(tmp_path):
+    apk = _fake_apk(tmp_path, b"ca-app-pub-111/222")
+    result = _result([{"label": "U", "value": "inter_u_high", "alt_values": ["ca-app-pub-111/222"],
+                       "found": False, "note": "old"}])
+    verify_apk_rows(result, "com.example.app", apk_fn=lambda pkg: ([apk], False))
+    row = result["sections"]["S"][0]
+    assert (row["actual"], row["actual_src"]) == ("ca-app-pub-111/222", "apk")

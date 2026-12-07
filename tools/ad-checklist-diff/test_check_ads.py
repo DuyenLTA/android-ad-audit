@@ -475,3 +475,16 @@ def test_parse_bang_nhieu_cot_lay_ad_name_va_ad_id():
     assert m3 == [("native_loading_high", "ca-app-pub-1/222"), ("native_loading", "ca-app-pub-1/333")]
     assert ("102_spl_n_inter", "ca-app-pub-1/111") in [(r["label"], r["value"]) for r in rows]
     assert ("abc", "def") in [(r["label"], r["value"]) for r in rows if r["section"].startswith("4")]
+
+
+def test_diff_records_the_id_the_app_actually_logged_for_each_row():
+    checklist = [
+        {"section": "S", "label": "305 high", "value": "show_305_high", "alt_values": ["ca-app-pub-1/305"]},
+        {"section": "S", "label": "Adjust token", "value": "abc123", "alt_values": []},
+        {"section": "S", "label": "305", "value": "show_305", "alt_values": ["ca-app-pub-1/306"]},
+    ]
+    result = diff(checklist, {"ca-app-pub-1/305", "show_305_high"}, label_value_pairs={"Adjust token": "zzz999"})
+    high, token, normal = result["sections"]["S"]
+    assert (high["actual"], high["actual_src"]) == ("ca-app-pub-1/305", "log")   # uu tien ID hon ten vi tri
+    assert (token["found"], token["actual"]) == (False, "zzz999")                 # lech: log ghi gia tri khac
+    assert (normal["actual"], normal["actual_src"]) == (None, None)               # khong thay gi

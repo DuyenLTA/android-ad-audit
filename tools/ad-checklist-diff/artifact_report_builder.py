@@ -21,6 +21,7 @@ from apk_verifier import is_sample_ad_id
 from artifact_run_context import capture_warning, delta_note, mode_label
 from check_ads import ID_RE, checklist_values
 from console_encoding import use_utf8_console
+from findings_actual_ids import dien_dong_lech
 
 HERE = Path(__file__).parent
 TEMPLATE = HERE / "artifact_report_template.html"
@@ -48,9 +49,13 @@ def _row_html(row: dict) -> str:
         if row.get("alt_values")
         else ""
     )
+    # Chi thay trong APK (log chua thay app load) -> khop chua chac: tach mau rieng de khong lan voi khop that.
+    apk_only = not failed and row.get("actual_src") == "apk"
     status = (
         '<span class="st st--miss">Lệch</span>'
         if failed
+        else '<span class="st st--apk">Khớp (APK)</span>'
+        if apk_only
         else '<span class="st st--ok">Khớp</span>'
     )
     note = f'<div class="rownote">{html.escape(row["note"])}</div>' if row.get("note") else ""
@@ -58,7 +63,27 @@ def _row_html(row: dict) -> str:
         f'<tr class="{"tr--miss" if failed else ""}">'
         f'<td class="c-label">{label}</td>'
         f'<td class="c-val"><span class="val">{html.escape(row["value"])}</span>{alt}</td>'
+        f'<td class="c-val">{_actual_html(row)}</td>'
         f'<td class="c-st">{status}{note}</td></tr>'
+    )
+
+
+ACTUAL_SRC = {
+    "log": "app in ra log lúc chạy",
+    "apk": "chỉ thấy trong APK, log chưa thấy app load",
+    "findings": "bản đang chạy (theo phần điều tra)",
+}
+
+
+def _actual_html(row: dict) -> str:
+    """ID / giá trị thật trong app cho dòng này, kèm nguồn bằng chứng (log hay APK)."""
+    actual = row.get("actual")
+    if not actual:
+        return '<span class="altid">— không thấy trong log / APK</span>'
+    src = ACTUAL_SRC.get(row.get("actual_src") or "", "")
+    return (
+        f'<span class="val">{html.escape(actual)}</span>'
+        + (f'<span class="altid">{html.escape(src)}</span>' if src else "")
     )
 
 
@@ -74,7 +99,7 @@ def _section_html(index: int, name: str, rows: list[dict]) -> str:
         f'<summary><span class="sec-name">{html.escape(name)}</span>'
         f'<span class="sec-frac {frac_class}">{matched}/{len(rows)} khớp</span></summary>'
         f'<div class="tbl-scroll"><table>'
-        f"<thead><tr><th>Label</th><th>Giá trị (sheet)</th><th>Kết quả</th></tr></thead>"
+        f"<thead><tr><th>Label</th><th>Giá trị (sheet)</th><th>Thực tế trong app</th><th>Kết quả</th></tr></thead>"
         f"<tbody>{body}</tbody></table></div></details>"
     )
 
@@ -141,6 +166,9 @@ def render(
     template_path: Path = TEMPLATE,
 ) -> str:
     sections = snapshot["result"]["sections"]
+    # Dong lech: ID ban dang chay chi co o phan dieu tra -> dien vao cot "Thuc te trong app".
+    if triage and str(triage.get("version_code")) == str(snapshot.get("version_code")):
+        dien_dong_lech(sections, findings_html, triage.get("build_ad_ids") or [])
     leftover = leftover_ids(snapshot, triage)
     total = sum(len(rows) for rows in sections.values())
     matched = sum(1 for rows in sections.values() for r in rows if r["found"])

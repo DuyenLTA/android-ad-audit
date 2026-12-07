@@ -204,9 +204,11 @@ def _apply_ad_id_rows(rows: list[dict], apk_path) -> None:
     # Decided once for the build, not per row: it is a fact about the APK.
     can_answer = scan_can_answer(in_apk)
     for row in rows:
-        if any(ad_id in in_apk for ad_id in _row_ad_ids(row)):
+        hit = next((ad_id for ad_id in _row_ad_ids(row) if ad_id in in_apk), None)
+        if hit:
             row["found"] = True
             row["note"] = AD_ID_IN_APK_NOTE
+            row["actual"], row["actual_src"] = hit, "apk"
         elif not can_answer:
             row["note"] = AD_ID_APK_CANNOT_ANSWER_NOTE
         else:
@@ -225,5 +227,6 @@ def _apply_plain_rows(rows: list[dict], apk_path) -> None:
         if hits.get(row["value"]):
             row["found"] = True
             row["note"] = VALUE_IN_APK_NOTE
+            row["actual"], row["actual_src"] = row["value"], "apk"
         else:
             row["note"] = VALUE_NOT_IN_APK_NOTE
