@@ -242,6 +242,8 @@ dòng" và link — gửi tin nữa là link lặp lại trong kênh.
 App nào nằm trong `clean` thì không còn dòng nào chưa kết luận -- nói thẳng là
 sạch, đừng im lặng bỏ qua khiến người đọc tưởng nó bị lỗi.
 
-Bằng chứng chỉ chứng minh sheet và bản cài lệch nhau —
-không tự nó nói bên nào sai, nên phát biểu theo hướng "cần ads-team xác nhận"
-thay vì khẳng định checklist sai.
+**Checklist (sheet) là chuẩn** (user chốt 28/10/2026, thay cách phát biểu cũ "cần
+ads-team xác nhận"): lệch thì báo **lỗi phía build**. Ô sheet trống mà build có giá trị
+(FB App ID / Client Token), hoặc ID có trong build mà không có trong sheet (nhất là ID
+đang load / hiện) cũng là lỗi build. `ad-checklist-diff` chỉ đối chiếu chiều sheet →
+build, nên tự kiểm chiều ngược lại qua manifest (aapt2) + capture log.
